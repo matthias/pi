@@ -1,0 +1,127 @@
+/* A new project's folder under its name (project-folder-field.tsx): one line, the path starting under the name's field,
+   past the kind's icon, the checkbox at its end; on a phone the checkbox wraps below. Elanor's tokens only. */
+
+.field {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-gap-small);
+	/* The head's icon and gap, so the path's own padding lines up with the name's. */
+	padding-inline: calc(
+			var(--semantic-dimension-space-padding-small) +
+			var(--semantic-dimension-size-icon) +
+			2 *
+			var(--semantic-dimension-space-gap-small)
+		)
+		var(--semantic-dimension-space-padding-small);
+	padding-block-end: var(--semantic-dimension-space-padding-small);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.path {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 0;
+	max-inline-size: 100%;
+	min-block-size: var(--semantic-dimension-size-medium);
+	padding-inline-start: var(--semantic-dimension-space-padding-x-small);
+	border-radius: var(--semantic-dimension-radius-small);
+	color: var(--semantic-color-text-secondary);
+}
+
+.path svg {
+	flex: none;
+	inline-size: var(--semantic-dimension-size-icon);
+	block-size: var(--semantic-dimension-size-icon);
+	color: var(--semantic-color-icon-secondary);
+}
+
+.path:focus-within {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.path:has(.words:focus-visible),
+.open:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+}
+
+/* As wide as the path, so the button stays at its end. */
+.words {
+	field-sizing: content;
+	min-inline-size: 2rem;
+	max-inline-size: 100%;
+	padding: 0;
+	border: 0;
+	outline: 0;
+	background: none;
+	color: var(--semantic-color-text-primary);
+	font: inherit;
+	text-overflow: ellipsis;
+}
+
+.words::placeholder {
+	color: var(--semantic-color-text-secondary);
+	opacity: 1;
+}
+
+.open {
+	display: grid;
+	flex: none;
+	place-items: center;
+	min-inline-size: var(--semantic-dimension-size-medium);
+	min-block-size: var(--semantic-dimension-size-medium);
+	padding: 0;
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: none;
+	cursor: pointer;
+}
+
+.open:active {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+
+@media (hover: hover) {
+	.path:hover,
+	.open:hover {
+		background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	}
+}
+
+/* The sheet's folders: one height whatever a folder holds, so the sheet stays put under the pointer. */
+.folders {
+	block-size: min(28rem, 55dvh);
+	overflow: auto;
+	overscroll-behavior: contain;
+}
+
+/* The sheet's actions: the Mac's own chooser at the start, the folder shown taken at the end. */
+.foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding-block-start: var(--semantic-dimension-space-padding-small);
+	border-block-start: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+}
+
+.confirm {
+	margin-inline-start: auto;
+}
+
+.aside {
+	flex: none;
+}
+
+@media (width < 48rem) {
+	.path {
+		min-block-size: var(--semantic-dimension-size-x-large);
+	}
+
+	.open {
+		min-inline-size: var(--semantic-dimension-size-x-large);
+		min-block-size: var(--semantic-dimension-size-x-large);
+	}
+}

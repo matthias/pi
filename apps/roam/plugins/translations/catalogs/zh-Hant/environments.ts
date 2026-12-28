@@ -19,6 +19,7 @@ export const catalog = {
 		folderMissing: (path: string) => `這台機器上沒有資料夾 ${path}。`,
 		notAFolder: (path: string) => `${path} 是檔案，不是資料夾。`,
 		folderUnreadable: (path: string, why: string) => `無法讀取資料夾 ${path}：${why}`,
+		folderUnmade: (path: string, why: string) => `無法建立資料夾 ${path}：${why}`,
 		scratchUnmade: (path: string, why: string) => `無法建立暫存資料夾 ${path}：${why}`,
 	} satisfies Partial<MessagesOf<typeof messages>>,
 } satisfies Translation;

@@ -3,7 +3,7 @@
 // `opens`, what was made opens while the sheet is still open, so the page takes the sheet's entry and Back lands where
 // the person was; a make answered after Back opens nothing.
 
-import { Button, Heading, IconButton, Stack, Text } from "@earendil-works/elanor-react";
+import { Button, Heading, IconButton, Input, Stack, Text } from "@earendil-works/elanor-react";
 import { type KindName, NAME_MAX, type PluginName, type ThingId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import {
 	ArrowBackIcon,
@@ -649,8 +649,8 @@ function OfferRow({
 
 /**
  * Making `offer`, the thing's Settings face before it exists: the head (the kind's icon, the name as the title
- * renamed in place, the kind when different); the kind's make form, its rows
- * (`MakeProps`); then one Make with one muted line saying what is missing (a blank name, or the form's line), a
+ * renamed in place, the kind when different; for a kind that `asksName`, a text field, Enter making it); the kind's
+ * make form, its rows (`MakeProps`); then one Make with one muted line saying what is missing (a blank name, or the form's line), a
  * refusal's text above it, the form keeping what was set. A kind with no make form asks nothing but its name: it is
  * made at once, named by its kind, and opens (Make stays for another try after a refusal).
  */
@@ -671,14 +671,13 @@ function MakeStep({
 	const things = useRegistry(ThingPages);
 	const workspaces = useRegistry(WorkspacePages);
 	// Whether the kind has a make form (a thing kind's or a workspace kind's); `undefined` while the registries load.
-	const form =
-		things === undefined || workspaces === undefined
-			? undefined
-			: (things.get(offer.kind)?.value.make ?? workspaces.get(offer.kind)?.value.make) !== undefined;
+	const kindPage = things?.get(offer.kind)?.value ?? workspaces?.get(offer.kind)?.value;
+	const form = things === undefined || workspaces === undefined ? undefined : kindPage?.make !== undefined;
 	const [state, setState] = useState<MakeState<unknown>>(WAITING);
 	// The person's own name, once they edit it: from then on the form's proposal (`state.name`) doesn't show.
 	const [edited, setEdited] = useState<string | undefined>(undefined);
-	const name = edited ?? (state.name === undefined || state.name === "" ? offer.title : state.name);
+	const asksName = kindPage?.asksName === true;
+	const name = edited ?? (state.name || (asksName ? "" : offer.title));
 	const { blocked, refusal } = write;
 	const nameField = useRef<HTMLInputElement>(null);
 	useEffect(() => {
@@ -698,14 +697,31 @@ function MakeStep({
 					<Icon />
 				</span>
 				<div className={makeStyles.headText}>
-					<NameInPlace ref={nameField} onChange={setEdited} value={name} />
-					{name.trim() === offer.title ? null : <Text className={makeStyles.line}>{offer.title}</Text>}
+					{asksName ? (
+						<Input
+							aria-label={`${offer.title}: ${t("name")}`}
+							autoComplete="off"
+							autoFocus
+							data-things-make-name=""
+							maxLength={NAME_MAX}
+							onChange={(event) => setEdited(event.currentTarget.value)}
+							onKeyDown={(event: KeyboardEvent) => {
+								if (event.key === "Enter" && !event.nativeEvent.isComposing) go();
+							}}
+							placeholder={t("name")}
+							value={name}
+						/>
+					) : (
+						<NameInPlace ref={nameField} onChange={setEdited} value={name} />
+					)}
+					{asksName || name.trim() === offer.title ? null : <Text className={makeStyles.line}>{offer.title}</Text>}
 				</div>
 			</div>
 			{form === true ? (
 				<KindMake
 					blocked={blocked}
 					kind={offer.kind}
+					named={edited}
 					onState={setState}
 					overrides={overrides}
 					workspace={workspace}

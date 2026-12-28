@@ -66,7 +66,7 @@ export default defineFacet((host, self) => {
 	workspacePage(self, Project, {
 		title: messages.message("project"),
 		icon: FolderIcon,
-		make: { component: ProjectMake },
+		make: { component: ProjectMake, asksName: true },
 		views: [{ id: ProjectView, title: messages.message("projectView"), component: ProjectScreen }],
 	});
 	appView(self, {

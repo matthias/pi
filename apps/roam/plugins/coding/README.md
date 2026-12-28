@@ -78,8 +78,10 @@ return workspace;
   a project" (a scratch folder), "Work in <folder>", or "Work on <project>", with Change folder. Pick the model, write
   the first message and Send: the session is made and the message is its first input. Attached files upload into the
   new session once it is made. Without a model yet, Send keeps the message and asks you to sign in to a provider.
-- **A project**: made from New Project or Cmd+K's New project… (its folder, model and Private checkbox). Opening it
-  shows the start composer there.
+- **A project**: made from New Project or Cmd+K's New project… (its folder, model and Private checkbox).
+  Name it and it gets a new folder named after it, beside your newest project. The path under the name is a text field, its button opens the
+  folders to pick another place; "Create folder" off, the project takes the place itself, as it does a repository.
+  Opening it shows the start composer there.
   Rename, Archive and Delete are its row's ⋯ or Cmd+K's project commands; Archive and Delete of the session shown open
   the start composer of its project (or wherever it was).
 - **A session's area**: the transcript (Chat) and the views opened beside it (Files, Terminals, things) in a pane grid

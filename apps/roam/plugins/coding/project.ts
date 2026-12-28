@@ -10,6 +10,7 @@ import {
 	checkMachine,
 	machineAnswer,
 	machineTick,
+	madeLocation,
 	placedLocation,
 } from "@earendil-works/pi-roam/v1/server/environments";
 import { modelOfferedCheck, nearestDefaults } from "@earendil-works/pi-roam/v1/server/sessions";
@@ -35,12 +36,13 @@ export function serveProject(host: FacetHost<PiRoamPrincipal>): void {
 					: [{ kind: "answer", workspace: parent, thing: machine, caller, tick } satisfies Requirement]),
 				...(model === null ? [] : [modelOfferedCheck(parent, model)]),
 			];
+			const place = input.makeFolder === true ? madeLocation : placedLocation;
 			const defaults: SessionDefaults = {
 				model,
 				// Placed in the parent: the fixed Defaults, made in this commit, can't reach the machine from the project.
 				location: {
 					kind: "folder",
-					location: await placedLocation(parent, { machine, folder: input.folder }, ctx),
+					location: await place(parent, { machine, folder: input.folder }, ctx),
 				},
 				shared: above.shared,
 				opensWith: above.opensWith,

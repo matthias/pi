@@ -19,6 +19,7 @@ export const catalog = {
 		folderMissing: (path: string) => `Il n’y a pas de dossier ${path} sur cette machine.`,
 		notAFolder: (path: string) => `${path} est un fichier, pas un dossier.`,
 		folderUnreadable: (path: string, why: string) => `Impossible de lire le dossier ${path} : ${why}`,
+		folderUnmade: (path: string, why: string) => `Impossible de créer le dossier ${path} : ${why}`,
 		scratchUnmade: (path: string, why: string) => `Impossible de créer le dossier temporaire ${path} : ${why}`,
 	} satisfies Partial<MessagesOf<typeof messages>>,
 } satisfies Translation;

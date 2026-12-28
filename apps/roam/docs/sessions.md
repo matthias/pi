@@ -639,18 +639,20 @@ left to keep them by.
 **The folder picker** (`LocationPicker`, target §18; its words `LocationWords`): one component wherever a machine and
 folder are chosen, the start screen (`look="phrase"`: the folder's path below the home, "at <machine>" after it off This device,
 "~/code/webshop" or "~/code/webshop at build-box", its full path in a tooltip and the words' description; picked for one session's make only: a pick never changes
-the Defaults it starts from), a project's make step, the session defaults' rows
+the Defaults it starts from), the session defaults' rows
 and where backups go (settings rows). The start screen and the session defaults pick a `LocationChoice`
 (`takes: "choice"`): the location page offers "Scratch folder" first on the machine shown, and the words say
 "Scratch folder" ("a scratch folder" in a phrase, "on build-box" after it off This device; `null` one on This device);
 the place's own location (`preset`: the start screen's project folder; for a session's moves the nearest defaults'
-folder, `location-preset.ts`) comes first in a group of its own, the way back to it; a project's folder, where backups go and
+folder, `location-preset.ts`) comes first in a group of its own, the way back to it; where backups go and
 a session's move pick folders only. A move's dialog offers no folder where the destination's default is a scratch
 folder (`follow-folder.ts`). A press opens the command menu (the commands plugin's `useOpenCommandMenu`) on
 the location page, the one Change location… and Change default location… answer: where the person may use
 several machines, the machine a chip in the menu's field (`useCommandMenuChip`; Backspace in the empty field takes it
 away and the page lists the machines; a single machine is only named in the folders' heading), its home,
-Recent, Browse… and the other machines below an empty query; words search the machine's folders below the base
+Recent, on This device for a person at the Mac Pi runs on Choose in Finder… (the Mac's own chooser, which the server
+opens, `folder-chooser.ts`: a browser never tells a page a folder's path), Browse… (naming the folder it lists) and the
+other machines below an empty query; words search the machine's folders below the base
 folder (`Files.search` with `only: "folders"`). Browse… lists the current folder's subfolders (`Files.complete`), as
 does a path like `~/code/`, a full path or a relative path read in the base. Press a subfolder to open it. The first
 row, "Use <path>", picks the folder being browsed. Below it, "Parent folder" shows the path one level up and opens

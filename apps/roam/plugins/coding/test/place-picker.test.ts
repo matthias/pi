@@ -1,8 +1,8 @@
 // The start screen's Where (`place-picker.tsx`) in a browser, at both widths: its trigger opens the command menu on the
 // place page (Global named "No project", the projects, New project…), a pick naming the place, Where's × putting no
 // project back; with no project the trigger says "without a project" while the session gets a scratch folder. At a
-// project its chip in the menu's field, taken away, goes on to the location page ("No project" its chip), as the No
-// project row does: a folder picked shows in the trigger as the folder's words, the × puts the scratch folder back; the
+// project the No project row goes on to the location page ("No project" its chip, a press on it back to the projects):
+// a folder picked shows in the trigger as the folder's words, the × puts the scratch folder back; the
 // scratch folder picked there is no project as the screen starts. Its list, search and pick: `place-picker.component.test.tsx`.
 // Skipped without `PI_ROAM_BROWSER_TESTS=1` and `CHROMIUM_BIN`.
 
@@ -42,7 +42,7 @@ describe("the start screen's Where", { skip: BROWSER_SKIP }, () => {
 			}
 		});
 
-		it(`takes the project's chip away for a folder with no project, the × putting the scratch folder back (${form})`, async () => {
+		it(`takes a folder with no project from the No project row, the × putting the scratch folder back (${form})`, async () => {
 			const w = await codingWorld(viewport);
 			try {
 				const { browser } = w.page;
@@ -51,10 +51,15 @@ describe("the start screen's Where", { skip: BROWSER_SKIP }, () => {
 				await pickProject(browser, "p3");
 				await browser.wait(`${q(`[data-coding-where="${w.p3}"]`)}?.textContent === "p3"`);
 				await browser.click("[data-coding-where]");
-				// The project is the field's own chip; taking it away is no project: the location page at once.
-				await browser.wait(`${q(OWN_CHIP)}?.textContent === "p3"`);
+				// The chosen project is checked in the list, no chip: a press on one would take the project away.
+				await browser.settled(commandRow("No project"));
+				assert.equal(await browser.evaluate<boolean>(`${q(OWN_CHIP)} === null`), true, "no chip");
+				await browser.click(commandRow("No project"));
 				await browser.settled(OWN_CHIP);
+				// Its chip taken away: the projects again.
 				await browser.click(OWN_CHIP);
+				await browser.settled(commandRow("p3"));
+				await browser.click(commandRow("No project"));
 				const home = commandRow("Home");
 				await browser.wait(`${q(home)}?.textContent.startsWith("Home/") === true`);
 				assert.equal(
@@ -108,7 +113,7 @@ describe("the start screen's Where", { skip: BROWSER_SKIP }, () => {
 /** The sentence's ×. */
 const RESET = "[data-coding-start-reset]";
 
-/** The command menu field's own chip: the place page's project, or its "No project". */
+/** The command menu field's own chip: the place page's "No project". */
 const OWN_CHIP = '[data-command-menu] [data-command-chip="own"]';
 
 /** Opens Where's place page and picks `title`. */

@@ -63,6 +63,10 @@ export const messages = sessionsPlugin.messages({
 		current: "Current",
 		noMachine: "No machine you may work on here is online.",
 		browse: "Browse…",
+		/** The Mac's own folder chooser (`folder-chooser.ts`): its row, the words in its window, and its failure. */
+		chooseInFinder: "Choose in Finder…",
+		chooserPrompt: "Choose a folder",
+		chooserFailed: "The Mac's folder chooser couldn't be opened. Choose the folder here instead.",
 		parentFolder: "Parent folder",
 		// A scratch folder (`location-words.tsx`, `location-page.tsx`): a new empty folder made for each session.
 		scratchFolder: "Scratch folder",

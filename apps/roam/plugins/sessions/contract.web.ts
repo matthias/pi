@@ -36,6 +36,8 @@ export { markOf, type RowStatus, reasonOf, type SessionStatus } from "./status.t
 /** How long ago something happened, as session lists show it (`time-ago.ts`). */
 export { TimeAgo } from "./time-ago.ts";
 
+export { type FolderChoosing, useFolderChooser } from "./use-folder-chooser.ts";
+
 /** The plugin's names on the page: its component tokens. */
 const sessionsWeb = plugin("pi.sessions");
 

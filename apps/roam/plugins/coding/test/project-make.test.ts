@@ -1,28 +1,22 @@
-// The project's make form (`project-make.tsx`), its Folder row the folder picker. Its machine (Astra's round-1 case of
-// ERNDL-1537): a folder the reader picked on another machine (the box, one of their recent folders there) stays picked
-// when that machine's row leaves the live list (here its box is removed): the row says the machine is no longer here,
+// The project's make form (`project-make.tsx`), its folder a path under the name to type in, its button opening the
+// machine's folders in a sheet. Its machine (Astra's round-1 case of
+// ERNDL-1537): a folder the reader picked on another machine (the box) stays picked
+// when that machine's row leaves the live list (here its box is removed): the line says the machine is no longer here,
 // and the make sends it, so the server's machine rule refuses it; the project is never made on This device instead.
 // Its model, at both widths: the one shown (the nearest defaults the person reads) is sent, never left to the server's
 // nearest defaults, which may be ones the person can't read, and Make waits while the nearest readable defaults are
 // listed but not read yet.
 
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, it } from "node:test";
+import { Project } from "@earendil-works/pi-roam/v1/coding";
 import type { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
-import { SessionDefaultsKind, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import { SessionDefaultsKind } from "@earendil-works/pi-roam/v1/sessions";
 import { BROWSER_SKIP, DESKTOP, type OpenedPage, PHONE, pageWorld, SHOTS } from "@earendil-works/pi-roam/v1/testing";
 import { codingWorld } from "../../../test/coding-world.ts";
-import {
-	commandRow,
-	gateFrames,
-	heldFrames,
-	menuClosed,
-	pickHome,
-	releaseFrames,
-	THINGS_PROBE,
-} from "../../../test/page-tools.ts";
+import { gateFrames, heldFrames, releaseFrames, THINGS_PROBE } from "../../../test/page-tools.ts";
 import { CodingBox } from "../../../test/plugins/coding-box/contract.ts";
 import { BY } from "../../../test/things/kind-server.ts";
 import { eventually } from "../../../test/until.ts";
@@ -33,17 +27,53 @@ const NOT_OFFERED = { provider: "no-such-provider", model: "no-such-model", thin
 /** The box test plugin (paths from `apps/roam`). */
 const CODING_BOX = "test/plugins/coding-box";
 
-/** The Folder row's picker. */
-const FOLDER = "[data-coding-folder] [data-sessions-location]";
+/** The folder's path under the name, a text field. */
+const PATH = "[data-coding-folder-path]";
+
+/** The button at its end. */
+const FOLDER = "[data-coding-folder-open]";
+
+/** The line's words, in the page. */
+const LINE = `((path) => path && [path.value || path.placeholder, path.parentElement.querySelector("span")?.textContent].filter(Boolean).join(" · "))(document.querySelector("${PATH}"))`;
+
+/** Whether the project gets a new folder in the one shown. */
+const NEW = "[data-coding-folder-new]";
+
+/** A folder in the sheet's list, a folder above it in its crumbs, and the button taking the one shown. */
+const entry = (name: string) => `[data-files-entry="${name}"]`;
+const crumb = (name: string) => `[data-files-crumb$="/${name}"]`;
+const USE = "[data-coding-folder-choose]:not([disabled])";
+
+/** The name's field. */
+const NAME = "[data-things-make-name]";
 
 /** The make step's Make. */
 const MAKE = "[data-things-make-go]";
 
-/** Picks the home of This device in the make form's Folder row, once the home is known. */
+/** Names the project, then takes the home of This device itself as its folder, once the home is known. */
 async function pickHomeIn(page: OpenedPage): Promise<void> {
-	await page.browser.wait(`document.querySelector(${JSON.stringify(FOLDER)}) !== null`);
-	await pickHome(page.browser, FOLDER);
-	await page.browser.wait(`document.querySelector(${JSON.stringify(FOLDER)})?.textContent.startsWith("~ · ")`);
+	const { browser } = page;
+	await browser.wait(`${LINE} === "In ~"`);
+	await browser.click(NAME);
+	await browser.call("Input.insertText", { text: "Home sweet" });
+	await browser.wait(`${LINE} === "~/home-sweet"`);
+	await browser.click(NEW);
+	await browser.wait(`${LINE} === "~"`);
+}
+
+/** In the folders the line opens, goes to `names` in turn (a crumb's or an entry's selector each) and uses the last. */
+async function browseTo(page: OpenedPage, steps: readonly string[]): Promise<void> {
+	const { browser } = page;
+	await browser.click(FOLDER);
+	for (const step of steps) {
+		await browser.settled(step);
+		await browser.click(step);
+		const name = step.split('"')[1]!.replace("/", "");
+		await browser.wait(`document.querySelector('[data-files-picker-at$="/${name}"]') !== null`);
+	}
+	await browser.settled(USE);
+	await browser.click(USE);
+	await browser.wait(`document.querySelector("[data-files-picker]") === null`);
 }
 
 describe("a project's machine", { skip: BROWSER_SKIP }, () => {
@@ -54,46 +84,33 @@ describe("a project's machine", { skip: BROWSER_SKIP }, () => {
 			const box = await w.store((store, ctx) =>
 				store.make({ kind: CodingBox.name, workspace: w.pi, name: "Build box", input: {}, by: BY }, ctx),
 			);
-			// Anna's session at /build on the box: the box's /build is among her recent folders there.
-			const location = { machine: box, folder: "/build" };
-			await w.store((store, ctx) =>
-				store.makeWorkspace(
-					{
-						kind: SessionWorkspace.name,
-						workspace: w.pi,
-						name: "Build",
-						input: { location: { kind: "folder", location } },
-						by: { kind: "person", person: w.page.as.person },
-					},
-					ctx,
-				),
-			);
 			await w.page.open(w.at([w.pi]));
 			await browser.wait(`document.querySelector("[data-coding-new-more]") !== null`);
 			await browser.click("[data-coding-new-more]");
 			await browser.click("[data-coding-new-entry='pi.coding.project']");
-			await browser.wait(`document.querySelector(${JSON.stringify(FOLDER)})?.textContent === "Choose"`);
-			// The machine's chip pressed away lists the machines; the box's recent /build is picked there.
+			await browser.wait(`${LINE} === "In ~"`);
+			await browser.click(NAME);
+			await browser.call("Input.insertText", { text: "Boxed" });
 			await browser.click(FOLDER);
-			await browser.settled('[data-command-menu] [data-command-chip="own"]');
-			await browser.click('[data-command-menu] [data-command-chip="own"]');
-			await browser.settled(commandRow("Build box"));
-			await browser.click(commandRow("Build box"));
-			await browser.settled(commandRow("/build"));
-			await browser.click(commandRow("/build"));
-			await menuClosed(browser);
-			await browser.wait(`document.querySelector(${JSON.stringify(FOLDER)})?.textContent === "/build · Build box"`);
+			await browser.settled("[data-coding-folder-machine]");
+			await browser.click("[data-coding-folder-machine]");
+			const option = `Array.from(document.querySelectorAll('[role="menuitemradio"], [role="option"]')).find((each) => each.textContent.includes("Build box"))`;
+			await browser.wait(`${option} !== undefined`);
+			await browser.evaluate(`${option}.click()`);
+			await browser.wait(`document.querySelector('[data-files-picker-at="/home/box"]') !== null`);
+			await browser.settled(USE);
+			await browser.click(USE);
+			// The test box says any folder is there, a `.git` too: the project takes the place itself.
+			await browser.wait(`${LINE} === "~ · Build box"`);
 			await w.store((store, ctx) => store.remove({ workspace: w.pi, thing: box }, ctx));
-			await browser.wait(
-				`document.querySelector(${JSON.stringify(FOLDER)})?.textContent === "/build · a machine no longer here"`,
-			);
+			await browser.wait(`${LINE} === "/home/box · a machine no longer here"`);
 			await browser.wait(`document.querySelector("${MAKE}:not([disabled])") !== null`);
 			await browser.click(MAKE);
 			// The make's end: its refusal in the sheet, or (wrongly) the project made and opened.
 			const refusal = `document.querySelector("[data-things-add-thing] [data-error-line]")`;
 			await browser.wait(`${refusal} !== null || document.querySelector("[data-coding-project]") !== null`);
 			const made = await w.store(async (store, ctx) =>
-				(await store.children(w.pi, ctx)).filter((row) => row.name === "Project"),
+				(await store.children(w.pi, ctx)).filter((row) => row.kind === Project.name && row.name !== "p3"),
 			);
 			assert.deepEqual(made, [], "a gone machine's project was made on This device");
 			assert.ok(await browser.evaluate<boolean>(`${refusal} !== null`), "the make was refused");
@@ -107,18 +124,13 @@ describe("a project's machine", { skip: BROWSER_SKIP }, () => {
 describe("a project's folder", { skip: BROWSER_SKIP }, () => {
 	for (const viewport of [DESKTOP, PHONE]) {
 		const form = viewport.phone ? "phone" : "desktop";
-		it(`is made with a folder browsed to and with Home, each pressed with the mouse (${form})`, async () => {
+		it(`is a folder picked or the one shown, the project called as it, each pressed with the mouse (${form})`, async () => {
 			const w = await codingWorld(viewport);
 			try {
 				const { browser } = w.page;
-				// Folders enough in home and in the one browsed to that each listing fills the menu: it grows as one is drawn
-				// after a short list or its loading line.
 				const home = w.page.server.home;
-				for (let at = 0; at < 30; at++) {
-					await mkdir(join(home, `folder-${String(at).padStart(2, "0")}`), { recursive: true });
-					await mkdir(join(home, "work", `part-${String(at).padStart(2, "0")}`), { recursive: true });
-				}
-				/** Makes a project from the rail's + New, its folder picked by `pick`, the Folder row then reading `shown`. */
+				await mkdir(join(home, "work"));
+				/** Makes a project from the rail's + New, its folder picked by `pick`, the line then reading `shown`. */
 				const project = async (pick: () => Promise<void>, shown: string) => {
 					await w.page.open(w.at([w.pi]));
 					if (viewport.phone) {
@@ -130,43 +142,104 @@ describe("a project's folder", { skip: BROWSER_SKIP }, () => {
 					await browser.wait(`document.querySelector("[data-coding-new-more]") !== null`);
 					await browser.click("[data-coding-new-more]");
 					await browser.click("[data-coding-new-entry='pi.coding.project']");
-					await browser.wait(`document.querySelector(${JSON.stringify(FOLDER)})?.textContent === "Choose"`);
+					await browser.wait(`${LINE}?.startsWith("In ~")`);
 					await w.page.browser.wait(
 						`document.querySelector('[data-things-private-choice][role="checkbox"]') !== null`,
 					);
 					await pick();
-					await browser.wait(
-						`document.querySelector(${JSON.stringify(FOLDER)})?.textContent === ${JSON.stringify(shown)}`,
-					);
+					await browser.wait(`${LINE} === ${JSON.stringify(shown)}`);
+					await browser.screenshot(join(SHOTS, `project-make-browsed-${form}.png`));
 					await browser.wait(`document.querySelector("${MAKE}:not([disabled])") !== null`);
 					await browser.click(MAKE);
 					await browser.wait(`document.querySelector("[data-coding-project]") !== null`);
 				};
-				// Browse… (home's subfolders, as the path typed), the path typed on to `work`, its row pressed: a press as a
-				// person's, at its box; the make sheet stays under the menu.
-				await project(async () => {
-					await browser.click(FOLDER);
-					await browser.settled(commandRow("Browse…"));
-					await browser.click(commandRow("Browse…"));
-					await browser.wait(`document.querySelector("[data-command-menu] input")?.value === "~/"`);
-					await browser.type("[data-command-menu] input", "work");
-					await browser.settled(commandRow("~/work"));
-					await browser.click(commandRow("~/work"));
-					await menuClosed(browser);
-				}, "~/work · This device");
-				await project(() => pickHomeIn(w.page), "~ · This device");
+				// Without a name, a folder picked is the project's, which is called as it.
+				await project(() => browseTo(w.page, [entry("work")]), "~/work");
+				// The next one is looked for beside it, in home.
+				await project(() => pickHomeIn(w.page), "~");
 				const made = await w.store(async (store, ctx) =>
-					(await store.children(w.pi, ctx)).filter(
-						(row) => row.kind === "pi.coding.project" && row.name === "Project",
-					),
+					(await store.children(w.pi, ctx)).filter((row) => row.kind === Project.name && row.name !== "p3"),
 				);
-				assert.equal(made.length, 2, "both made");
+				assert.deepEqual(made.map((row) => row.name).sort(), ["Home sweet", "work"].sort());
 				assert.deepEqual(browser.errors, []);
 			} finally {
 				await w.close();
 			}
 		});
 	}
+});
+
+describe("a named project's folder", { skip: BROWSER_SKIP }, () => {
+	it("is a new one named after it, beside the newest project, or in the folder picked, or that folder itself (desktop)", async () => {
+		const w = await codingWorld(DESKTOP);
+		try {
+			const { browser, server } = w.page;
+			for (const folder of ["code/shop/.git", "code/tools", "notes/cafe-ole"])
+				await mkdir(join(server.home, folder), { recursive: true });
+			const shop = { folder: join(server.home, "code/shop") };
+			await w.store((store, ctx) =>
+				store.makeWorkspace({ kind: Project.name, workspace: w.pi, name: "Shop", input: shop, by: BY }, ctx),
+			);
+			await w.page.open(w.at([w.pi]));
+			await browser.wait(`document.querySelector("[data-coding-new-more]") !== null`);
+			await browser.click("[data-coding-new-more]");
+			await browser.click("[data-coding-new-entry='pi.coding.project']");
+			// The name first: its field has the focus, and the line under it follows.
+			await browser.wait(`document.activeElement?.matches("${NAME}") && ${LINE} === "In ~/code"`);
+			await browser.call("Input.insertText", { text: "Café Olé" });
+			await browser.wait(`${LINE} === "~/code/cafe-ole"`);
+			await browser.screenshot(join(SHOTS, "project-make-named.png"));
+			// A place picked holds the new folder.
+			await browseTo(w.page, [entry("tools")]);
+			await browser.wait(`${LINE} === "~/code/tools/cafe-ole"`);
+			// Or the project takes the place itself, keeping its name.
+			// Held while the machine is asked whether the place is a repository.
+			await browser.settled(`${NEW}:not([data-disabled])`);
+			await browser.click(NEW);
+			await browser.wait(`${LINE} === "~/code/tools"`);
+			// A repository is a project already: taken itself until the person says otherwise.
+			await browseTo(w.page, [crumb("code"), entry("shop")]);
+			await browser.wait(`${LINE} === "~/code/shop"`);
+			await browser.click(NEW);
+			await browser.wait(`${LINE} === "~/code/shop/cafe-ole"`);
+			await browseTo(w.page, [crumb("code")]);
+			await browser.wait(`${LINE} === "~/code/cafe-ole"`);
+			assert.equal(await browser.evaluate<string>(`document.querySelector("${NAME}").value`), "Café Olé");
+			// The whole path typed: the folder as written, also once the name changes.
+			const write = async (path: string) => {
+				await browser.click(PATH);
+				await browser.evaluate(`document.activeElement.select()`);
+				await browser.call("Input.insertText", { text: path });
+			};
+			await write("~/code/New Place/Olé");
+			await browser.enter();
+			await browser.click(NAME);
+			await browser.call("Input.insertText", { text: "X" });
+			await browser.wait(`${LINE} === "~/code/New Place/Olé"`);
+			// A relative one is read in the place shown.
+			await write("deep/er");
+			await browser.enter();
+			await browser.wait(`${LINE} === "~/code/New Place/deep/er"`);
+			// One that is there is said, with nothing to make.
+			await write("~/code/tools");
+			await browser.wait(`${LINE} === "~/code/tools · already there" && document.querySelector("${NEW}") === null`);
+			await browser.enter();
+			// Emptied, it follows the name again, in the place it was.
+			await write("");
+			await browser.wait(`document.querySelector("${PATH}").value === ""`);
+			await browser.enter();
+			await browser.evaluate(`document.querySelector("${NAME}").focus(), document.activeElement.select()`);
+			await browser.call("Input.insertText", { text: "Café Olé" });
+			await browser.wait(`${LINE} === "~/code/cafe-ole"`);
+			await assert.rejects(stat(join(server.home, "code/cafe-ole")), "nothing is made before the project");
+			await browser.click(MAKE);
+			await browser.wait(`document.querySelector("[data-coding-project]") !== null`);
+			assert.ok((await stat(join(server.home, "code/cafe-ole"))).isDirectory());
+			assert.deepEqual(browser.errors, []);
+		} finally {
+			await w.close();
+		}
+	});
 });
 
 describe("a project's model", { skip: BROWSER_SKIP }, () => {

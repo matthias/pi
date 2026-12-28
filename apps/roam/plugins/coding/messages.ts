@@ -70,8 +70,18 @@ export const messages = codingPlugin.messages({
 		notAvailable: "Not available",
 		name: "Name",
 		folder: "Folder",
-		chooseFolder: "Choose its folder.",
-		chooseFolderShort: "Choose",
+		/** The checkbox at a new project's folder: one named after it in the place, not the place itself. */
+		newFolder: "Create folder",
+		/** After the path, when that folder is there already. */
+		folderThere: "already there",
+		/** The sheet that chooses where that folder goes, and the machine it shows. */
+		chooseFolderTitle: "Choose folder",
+		choose: "Choose",
+		machine: "Machine",
+		/** Where the project's folder goes, before it has a name. */
+		inFolder: (folder: string) => `In ${folder}`,
+		machineGone: "a machine no longer here",
+		chooseFolder: "Name the project or choose its folder.",
 		model: "Model",
 		make: "Make",
 		rail: "Projects and sessions",

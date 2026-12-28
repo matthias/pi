@@ -291,7 +291,8 @@ export type RegisteredHooks = {
 
 /**
  * What a kind's or a workspace kind's make form gets on the page (target §5, §18): the make step's frame (the add
- * sheet) draws the name as its title, renamed in place, and the one Make with one line saying what is missing; the
+ * sheet) draws the name as its title, renamed in place (a text field first where the kind `asksName`), and the one Make
+ * with one line saying what is missing; the
  * form draws only the kind's rows (`rows.tsx`, as its Settings part) and tells the frame, at each change, how it
  * stands (`onState`, through `useMakeState`, so a Make right after a change sends it): ready with the input (and, for
  * a workspace kind, the things the new workspace starts with) that Make sends, missing something (its line, Make
@@ -303,6 +304,8 @@ export type MakeProps<Input> = {
 	readonly overrides?: ThingId;
 	/** Editable suggestions from a Make request. Initialize visible fields only. The form supplies the final input. */
 	readonly prefill?: Partial<Input>;
+	/** The name the person typed for the thing; none before they do (the frame shows the form's own or the kind's). */
+	readonly named?: string | undefined;
 	readonly blocked: boolean;
 	readonly onState: (state: MakeState<Input>) => void;
 };

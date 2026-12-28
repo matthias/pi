@@ -137,7 +137,14 @@ export type SettingsPart<K extends AnyKind, R extends Read<K["contract"]> = read
 };
 
 /** A make step as a page registration takes it: its component, typed by the kind's input `I`. */
-export type MakePart<I> = { readonly component: ComponentType<MakeProps<I>> };
+export type MakePart<I> = {
+	readonly component: ComponentType<MakeProps<I>>;
+	/**
+	 * The name is the first thing asked: an empty text field in place of the kind's title renamed in place, for what a
+	 * person makes to name (a project).
+	 */
+	readonly asksName?: boolean;
+};
 
 /**
  * What `thingPage` takes: the kind's title and icon, its views (the page's one list of them: the first is the
@@ -272,6 +279,8 @@ export type ThingPage = {
 	readonly status?: ComponentType<SettingsPartTarget>;
 	/** The kind's make step, where it gives a look. */
 	readonly make?: ComponentType<MakeProps<unknown>>;
+	/** Whether the make step asks the name first (`MakePart`). */
+	readonly asksName?: boolean;
 	readonly hiddenLine?: MessageData;
 	readonly face?: ThingFace;
 	/** Whether it is configuration (`ThingPageParts`' `configuration`, `false` when left out). */
@@ -326,7 +335,9 @@ export function thingPage<
 		...(settings === undefined ? {} : { settings: holdingSettings(Kind, settings, `${Kind.name}'s Settings part`) }),
 		...(status === undefined ? {} : { status: holdingSettings(Kind, status, `${Kind.name}'s status line`) }),
 		// The page hands a kind's make step only input of the kind's own schema.
-		...(make === undefined ? {} : { make: make.component as ComponentType<MakeProps<unknown>> }),
+		...(make === undefined
+			? {}
+			: { make: make.component as ComponentType<MakeProps<unknown>>, asksName: make.asksName ?? false }),
 		...(hiddenLine === undefined ? {} : { hiddenLine }),
 		...(face === undefined ? {} : { face }),
 		configuration: configuration ?? false,
@@ -515,6 +526,8 @@ export type WorkspacePage = {
 	readonly title: MessageData;
 	readonly icon: ComponentType;
 	readonly make?: ComponentType<MakeProps<unknown>>;
+	/** Whether the make step asks the name first (`MakePart`). */
+	readonly asksName?: boolean;
 	readonly fixedLine?: MessageData;
 	readonly face?: WorkspaceFace;
 	readonly configuration?: WorkspaceConfiguration;
@@ -545,7 +558,9 @@ export function workspacePage<W extends WorkspaceKind, const Vs extends readonly
 		kind: Kind.name,
 		title,
 		icon,
-		...(make === undefined ? {} : { make: make.component as ComponentType<MakeProps<unknown>> }),
+		...(make === undefined
+			? {}
+			: { make: make.component as ComponentType<MakeProps<unknown>>, asksName: make.asksName ?? false }),
 		...(fixedLine === undefined ? {} : { fixedLine }),
 		...(face === undefined ? {} : { face }),
 		...(configuration === undefined ? {} : { configuration }),

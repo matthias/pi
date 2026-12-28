@@ -34,6 +34,8 @@ export const MachineKeeper = environmentsPlugin.local("keeper", {
 		 * missing, or when it is no folder.
 		 */
 		place: method(obj({ workspace: WorkspaceId, machine: MachineId, path: TypedPath }), FolderPath),
+		/** As `place`, folder `path` made first with every missing folder on its way; one there is taken as it is. */
+		make: method(obj({ workspace: WorkspaceId, machine: MachineId, path: TypedPath }), FolderPath),
 		/** Closes machine `machine`'s kept connection and forgets its status (the machine was deleted). */
 		forget: method(obj({ machine: MachineId })),
 		/** Closes machine `machine`'s kept connection: the next reach connects anew. */

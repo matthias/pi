@@ -22,7 +22,9 @@ import {
 	type Static,
 	str,
 	ThingId,
+	TypedPath,
 	union,
+	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { MachineId } from "@earendil-works/pi-roam/v1/environments";
 import { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
@@ -188,4 +190,20 @@ export const RecentFolders = sessionsPlugin.remote("recent-folders", {
 	hostAddress: () => Server(),
 	admission: obj({}),
 	state: { folders: listOf(FolderPath) },
+});
+
+/** The system's own folder chooser on machine `machine`'s screen (`folder-chooser.ts`), for a person with Use on it. */
+export const FolderChooser = sessionsPlugin.remote("folder-chooser", {
+	version: 1,
+	params: { workspace: WorkspaceId, machine: MachineId },
+	hostAddress: () => Server(),
+	admission: obj({}),
+	state: {
+		/** Whether the machine has one: the Mac Pi Roam runs on. */
+		offered: bool(),
+	},
+	methods: {
+		/** Opens it at folder `start` under the words `prompt` and waits for the person: `null` when they cancel. */
+		choose: method(obj({ prompt: str({ min: 1, max: 200 }), start: TypedPath }), union([FolderPath, nul()])),
+	},
 });

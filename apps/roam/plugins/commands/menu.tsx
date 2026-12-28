@@ -22,6 +22,7 @@ import { Chip, Drawer, IconButton, SearchDialog, Stack, Text } from "@earendil-w
 import { checkValue, type MessageData, PI_WORKSPACE, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { rankLabel } from "@earendil-works/pi-roam/v1/mentions";
 import {
+	CloseIcon,
 	type Command,
 	ErrorLine,
 	KeyboardCommandKeyIcon,
@@ -354,9 +355,9 @@ function chipLabel(title: string): string {
 }
 
 /**
- * One chip of the field, a page's or the top page's own, Elanor's outline chip: its label and a `›` after it; a press
- * takes it away, so does Backspace in the empty field after it. Without `removeLabel` (the page the menu opened on,
- * which a press starts again) it is named by its label.
+ * One chip of the field, Elanor's outline chip: a page's with a `›` after its label (a step on the way here), one of the
+ * top page's own with a `×` (what narrows the page); a press takes it away, so does Backspace in the empty field after
+ * it. Without `removeLabel` (the page the menu opened on, which a press starts again) it is named by its label.
  */
 function FieldChip(props: {
 	readonly kind: "page" | "own";
@@ -373,7 +374,13 @@ function FieldChip(props: {
 			render={<button aria-label={props.removeLabel} onClick={props.onPress} tabIndex={-1} type="button" />}
 		>
 			<Chip.Label>{props.label}</Chip.Label>
-			<Chip.Separator />
+			{props.kind === "own" ? (
+				<Chip.Separator>
+					<CloseIcon />
+				</Chip.Separator>
+			) : (
+				<Chip.Separator />
+			)}
 		</Chip.Root>
 	);
 }

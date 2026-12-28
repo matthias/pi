@@ -217,6 +217,19 @@ describe("the project kind", () => {
 		await refused(make(Project.name, team, "p3", { folder: await s.folder("/p3") }, person), "forbidden", "notHere");
 	});
 
+	it("makes its folder with the missing ones on its way where asked, else refuses a missing one", async () => {
+		const folder = `${await s.folder("/work")}/new/webshop`;
+		await refused(make(Project.name, s.n.pi, "Webshop", { folder }), "invalid", "folderMissing");
+		const made = async () =>
+			(await defaultsOf(await make(Project.name, s.n.pi, "Webshop", { folder, makeFolder: true }))).values;
+		const location = {
+			kind: "folder",
+			location: { machine: await device(), folder: await s.folder("/work/new/webshop") },
+		};
+		assert.deepEqual((await made())?.location, location);
+		assert.deepEqual((await made())?.location, location, "one there already is taken as it is");
+	});
+
 	it("a new project comes with its Defaults alone", async () => {
 		const p3 = await make(Project.name, s.n.pi, "p3", { folder: await s.folder("/p3") });
 		assert.deepEqual(

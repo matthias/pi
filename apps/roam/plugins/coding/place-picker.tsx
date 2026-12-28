@@ -3,11 +3,9 @@
 // at and below the rail's root where the person may make a session, Global named "No project" there, the chosen one
 // checked, found by the menu's words; then "New project…" where the person may make a project at the root (its make
 // form in the add sheet once the menu closed, the project made chosen at once). For a holder that lets the person pick
-// a folder without a project, the chosen project is a chip in the field, and taking it away (Backspace in the empty
-// field) means no project: the page becomes the location page at the root, a "No project" chip in the field, as "No
-// project" picked does; taking that chip away lists the places again, no chip. A project is a folder to people, so
-// removing it asks for the folder at once; a scratch folder is the location page's first row there. The places are
-// held only while the page shows. Read only while the commands plugin is off (no menu to open): the words alone.
+// a folder without a project, "No project" goes on to the location page at the root, a "No project" chip in the field;
+// taking that chip away lists the places again. A scratch folder is the location page's first row there. The places
+// are held only while the page shows. Read only while the commands plugin is off (no menu to open): the words alone.
 
 import { Button } from "@earendil-works/elanor-react";
 import { type KindName, mayMake, Pi, type WorkspaceId } from "@earendil-works/pi-roam/v1";
@@ -145,11 +143,8 @@ type Place = {
 /** What the page reads of the root: what the person may make there (a project, for "New project…"). */
 const MAKES = ["makes"] as const;
 
-/**
- * What the place page shows: the places with the chosen project as a chip (`current`), the places with no chip once
- * a chip was taken away (`choosing`), or the location page for no project (`folder`).
- */
-type Shown = { readonly kind: "current" } | { readonly kind: "choosing" } | { readonly kind: "folder" };
+/** What the place page shows: the places, or the location page for no project (`folder`). */
+type Shown = "places" | "folder";
 
 /**
  * The place page (see the file's head): the places at and below `root` matching the menu's words, `value` checked, a
@@ -176,24 +171,13 @@ function PlacePage({
 	const iconOf = useKindIcon();
 	const query = useCommandMenuQuery();
 	const input = useCommandMenuInput();
-	const [shown, setShown] = useState<Shown>(CURRENT);
+	const [shown, setShown] = useState<Shown>("places");
 	const toFolder = () => {
-		setShown(FOLDER);
+		setShown("folder");
 		input.setQuery("");
 	};
-	// The chosen project, a chip only where no project means a folder: at Global there is no project to take away.
-	const chosen =
-		folder === undefined || places.kind !== "ready"
-			? undefined
-			: places.rows.find((place) => place.workspace === value && place.kind !== Pi.name);
-	useCommandMenuChip(
-		shown.kind === "folder"
-			? { label: t("noProject"), onRemove: () => setShown(CHOOSING) }
-			: shown.kind === "current" && chosen !== undefined
-				? { label: chosen.name, onRemove: toFolder }
-				: undefined,
-	);
-	if (shown.kind === "folder" && folder !== undefined) return <LocationPage {...folder} />;
+	useCommandMenuChip(shown === "folder" ? { label: t("noProject"), onRemove: () => setShown("places") } : undefined);
+	if (shown === "folder" && folder !== undefined) return <LocationPage {...folder} />;
 	switch (places.kind) {
 		case "loading":
 			return null;
@@ -238,12 +222,6 @@ function PlacePage({
 		</CommandGroup>
 	);
 }
-
-const CURRENT: Shown = { kind: "current" };
-
-const CHOOSING: Shown = { kind: "choosing" };
-
-const FOLDER: Shown = { kind: "folder" };
 
 /** What `makes` asks the places of: where a session may be made. */
 const MAKES_SESSION = { makes: SessionWorkspace } as const;

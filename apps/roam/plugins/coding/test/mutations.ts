@@ -44,8 +44,8 @@ const MUTATIONS: readonly Mutation[] = [
 	{
 		rule: "a picked machine whose row went stays picked, never This device",
 		file: `${C}/project-make.tsx`,
-		find: "\t\t\t\t\t\t\t\tmachine: location.machine,\n",
-		replace: "\t\t\t\t\t\t\t\tmachine: undefined,\n",
+		find: "\t\t\t\t\t\t\t\t\tmachine,\n",
+		replace: "\t\t\t\t\t\t\t\t\tmachine: undefined,\n",
 		tests: [`${C}/test/project-make.test.ts`],
 		fails: "a gone machine's project was made on This device",
 	},
@@ -69,9 +69,30 @@ const MUTATIONS: readonly Mutation[] = [
 	{
 		rule: "the project's Defaults start in its folder",
 		file: `${C}/project.ts`,
-		find: "location: await placedLocation(parent, { machine, folder: input.folder }, ctx),",
+		find: "location: await place(parent, { machine, folder: input.folder }, ctx),",
 		replace: 'location: { machine, folder: "/" },',
 		tests: PROJECT,
+	},
+	{
+		rule: "a missing folder is made only where the input says so",
+		file: `${C}/project.ts`,
+		find: "input.makeFolder === true ? madeLocation : placedLocation",
+		replace: "madeLocation",
+		tests: PROJECT,
+	},
+	{
+		rule: "a new project's folder goes beside the newest project",
+		file: `${C}/project-folder.ts`,
+		find: "const path = fits ? above : undefined;",
+		replace: "const path = undefined;",
+		tests: [`${C}/test/project-make.test.ts`],
+	},
+	{
+		rule: "a new project's folder typed as a path stays when its name changes",
+		file: `${C}/project-folder.ts`,
+		find: 'called ?? folderNameOf(named ?? "")',
+		replace: 'folderNameOf(named ?? "")',
+		tests: [`${C}/test/project-make.test.ts`],
 	},
 	{
 		rule: "a model left out is the nearest defaults'",

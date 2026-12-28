@@ -6,7 +6,9 @@
 // single machine is no chip: there is no other to pick, and the folders' heading names it. With a machine:
 // - nothing typed: for a holder of a location choice (`takes: "choice"`) a new scratch folder there first; the location's
 //   own folder there (marked current; the home row when it is the home), its home, the person's recent folders there,
-//   Browse… (the current folder's subfolders, as a path typed), then the other machines;
+//   on This device, for a person sitting at the Mac Pi runs on, Choose in Finder… (that Mac's own chooser:
+//   `use-folder-chooser.ts`), Browse… (the current folder's subfolders, as a path typed; it names the folder), then
+//   the other machines;
 // - words: the recent folders, Home and the machine's folders below the base folder matching them (`Files.search`,
 //   folders alone), then the machines matching them;
 // - a path (`~/…`, a full one, one holding a separator: `location-query.ts`) lists subfolders (`Files.complete`).
@@ -25,8 +27,8 @@
 // (`apps/roam`), a path typed from `~` or in full by its home's or full words: in a repository the person points the
 // session at its subfolders, and a search of the whole home, cut by its bounds, would miss them.
 // A pick changes the location and closes the menu. Tab on a folder puts its path in the field with a separator after
-// it, listing its subfolders. Browse… does this for the current folder. The machine places a typed or found path first
-// (`Files.folder`), so the location stores its spelling. A missing path or a file fails the pick. `Files.makeFolder`
+// it, listing its subfolders (and Choose in Finder…). Browse… does this for the current folder. The machine places a
+// typed or found path first (`Files.folder`), so the location stores its spelling. A missing path or a file fails the pick. `Files.makeFolder`
 // places the folder it made. A search runs after a pause in typing. A changed query cancels the previous search and
 // drops its answer.
 
@@ -75,6 +77,7 @@ import { continuedQuery, type LocationAsk, locationAsk, spokenFolder } from "./l
 import { type Home, useChoiceText, useHome, useThisDevice } from "./location-words.tsx";
 import { messages } from "./messages.ts";
 import { RecentFolders } from "./own.ts";
+import { useFolderChooser } from "./use-folder-chooser.ts";
 
 /**
  * A location as the page reads it: where it is used, and a folder (`takes: "folder"`: whether `null` is This device's
@@ -386,6 +389,12 @@ function Folders({
 	};
 	const use = (path: string) => placeThen((calls, ctx) => calls.folder({ path }, ctx));
 	const make = (path: string) => placeThen((calls, ctx) => calls.makeFolder({ path }, ctx));
+	const chooser = useFolderChooser(workspace, at);
+	const chooseFrom = (choose: NonNullable<typeof chooser>["choose"], start: string) => async () => {
+		const chosen = await choose(start);
+		if (chosen.kind !== "done") return chosen;
+		return chosen.value === null ? undefined : holder.pick({ machine: at, folder: chosen.value });
+	};
 	const icon = (folder: string, otherwise: typeof FolderIcon) => (current(folder) ? CheckIcon : otherwise);
 	if (refused !== undefined)
 		return (
@@ -431,6 +440,14 @@ function Folders({
 						key={`parent:${parent}`}
 						onContinue={goInto(parent)}
 						title={t("parentFolder")}
+					/>
+				) : null}
+				{browsing && found !== undefined && making === 0 && chooser !== undefined ? (
+					<CommandItem
+						icon={ComputerIcon}
+						key="chooser"
+						onPick={chooseFrom(chooser.choose, path)}
+						title={chooser.title}
 					/>
 				) : null}
 				{folders}
@@ -518,8 +535,16 @@ function Folders({
 					title={said(folder)}
 				/>
 			))}
+			{ask.kind === "empty" && browsed !== undefined && chooser !== undefined ? (
+				<CommandItem icon={ComputerIcon} onPick={chooseFrom(chooser.choose, browsed)} title={chooser.title} />
+			) : null}
 			{ask.kind === "empty" && browsed !== undefined ? (
-				<CommandItem icon={FolderOpenIcon} onContinue={goInto(browsed)} title={t("browse")} />
+				<CommandItem
+					hint={spokenFolder(browsed, homeFolder, undefined)}
+					icon={FolderOpenIcon}
+					onContinue={goInto(browsed)}
+					title={t("browse")}
+				/>
 			) : null}
 			{/* The recent folders that can't be read say so, never shown as none. */}
 			{recentHold.kind === "failed" ? <ErrorLine text={recentHold.error} /> : null}

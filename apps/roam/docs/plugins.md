@@ -496,9 +496,9 @@ set per place. To put a kind first in "+ New" at a place, contribute it to `Reco
 self.contribute(Recommended, [{ place: Project, app: CodingApp, kinds: [DocumentKind] }]);   // web.tsx; no app: every app
 ```
 
-A kind whose input needs a form registers it (`thingPage`'s or `workspacePage`'s `make: { component }`): it gets
+A kind whose input needs a form registers it (`thingPage`'s or `workspacePage`'s `make: { component, asksName? }`): it gets
 `MakeProps` (whether a make is out, the thing it overrides for Override here) and draws only its rows, as its
-Settings part does; the add sheet draws the name (the title, renamed in place) and the one Make. At each change
+Settings part does; the add sheet draws the name (the title, renamed in place; an empty text field first with `asksName`) and the one Make. At each change
 the form tells the sheet how it stands through `onState`, by `useMakeState(onState, state, deps)` (`/v1/web`: in
 the change's commit, so a Make pressed right after it sends what the form shows): ready with its input, missing
 something (the line shown over Make), or waiting on what it reads; each state may carry a `name` the form proposes
@@ -693,7 +693,8 @@ keeps at its start with `Things.archivedOf`. Recipe:
 **Store only placed paths.** A path a person, an agent or a program typed (`C:/Users/ANNA/work/`, an NFC name the disk
 keeps as NFD, a link) is not the machine's spelling, and two spellings of one folder compare as two. Place it on its
 machine before you store, compare or answer it: `placedFolder(host.env, path, ctx)` (`/v1/server`) with a host,
-`placedLocation(workspace, location, ctx)` (`/v1/server/environments`) with only a `ctx`; both refuse a missing folder.
+`placedLocation(workspace, location, ctx)` (`/v1/server/environments`) with only a `ctx`; both refuse a missing folder
+(`madeLocation` makes it first).
 Requests take a `TypedPath` (or `LocationInput`), rows and answers a `FolderPath` (a column: `FolderColumn`), which only
 `placedFolder` mints: never `as FolderPath`, and never `FolderPath` in a request's schema (decoding a request brands a
 path nobody placed, and its strict pattern refuses `c:/work/`). Then compare with `===`. Take a path apart with `/v1`'s

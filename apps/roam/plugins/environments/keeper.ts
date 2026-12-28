@@ -26,18 +26,21 @@ import {
 	type Ctx,
 	contribute,
 	type FacetHost,
+	type FolderPath,
 	type Host,
 	invalid,
 	type KindName,
 	type MessageData,
 	type NativeObserver,
 	type PiRoamPrincipal,
+	pathParts,
 	type RegistryTable,
 	type RegistryValue,
 	reportError,
 	type Self,
 	type Static,
 	untilAborted,
+	type WorkspaceId,
 	type Writable,
 	withCancel,
 } from "@earendil-works/pi-roam/v1";
@@ -103,23 +106,19 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 					throw invalid("args", `environments: the scratch folder ${path} can't be made: ${made.error.message}`, {
 						message: messages.message("scratchUnmade", path, made.error.message),
 					});
-				const placed = await placedFolder(at.env, path, ctx);
-				if (!placed.ok) throw unplaced(path, placed.error.message, messageOf(placed.error, path));
-				return placed.value;
+				return placedOn(at, path, ctx);
 			},
-			place: async ({ workspace, machine, path }, ctx) => {
-				let at: MachineHost | undefined;
-				try {
-					at = await reachMachine(await ctx.get(Things, {}), keeper.published.value, workspace, machine, ctx);
-				} catch (error) {
-					ctx.abortSignal?.throwIfAborted();
-					const why = error instanceof Error ? error.message : String(error);
-					throw unplaced(path, `the machine can't be reached: ${why}`, messages.message("folderUnreachable"));
+			place: async ({ workspace, machine, path }, ctx) =>
+				placedOn(await reachedFor(keeper.published.value, workspace, machine, path, ctx), path, ctx),
+			make: async ({ workspace, machine, path }, ctx) => {
+				const at = await reachedFor(keeper.published.value, workspace, machine, path, ctx);
+				// Another system's spelling would be made as a name relative to wherever the connection works: placing refuses it.
+				if (pathParts(path)?.rules.system === at.platform) {
+					const made = await at.env.createDir(path, { recursive: true }, ctx);
+					if (!made.ok)
+						throw unplaced(path, made.error.message, messages.message("folderUnmade", path, made.error.message));
 				}
-				if (at === undefined) throw unplaced(path, "isn't there", messages.message("notHere"));
-				const placed = await placedFolder(at.env, path, ctx);
-				if (placed.ok) return placed.value;
-				throw unplaced(path, placed.error.message, messageOf(placed.error, path));
+				return placedOn(at, path, ctx);
 			},
 		};
 	});
@@ -535,6 +534,33 @@ function dropped(machine: MachineId): Error {
 /** The refusal of a folder `path` the machine can't place (`why`: what it answered, `message` in words). */
 function unplaced(path: string, why: string, message: MessageData) {
 	return invalid("args", `environments: the folder ${path} can't be placed: ${why}`, { message });
+}
+
+/** Machine `machine`'s host as the server reaches it in `workspace`, for typed path `path`; refused in words. */
+async function reachedFor(
+	keep: MachineKeep,
+	workspace: WorkspaceId,
+	machine: MachineId,
+	path: string,
+	ctx: Ctx<PiRoamPrincipal>,
+): Promise<MachineHost> {
+	let at: MachineHost | undefined;
+	try {
+		at = await reachMachine(await ctx.get(Things, {}), keep, workspace, machine, ctx);
+	} catch (error) {
+		ctx.abortSignal?.throwIfAborted();
+		const why = error instanceof Error ? error.message : String(error);
+		throw unplaced(path, `the machine can't be reached: ${why}`, messages.message("folderUnreachable"));
+	}
+	if (at === undefined) throw unplaced(path, "isn't there", messages.message("notHere"));
+	return at;
+}
+
+/** Folder `path` placed on `at` (`placedFolder`), refused in words. */
+async function placedOn(at: MachineHost, path: string, context: Context): Promise<FolderPath> {
+	const placed = await placedFolder(at.env, path, context);
+	if (placed.ok) return placed.value;
+	throw unplaced(path, placed.error.message, messageOf(placed.error, path));
 }
 
 /** A machine's refusal of a folder in words: the common ones, the rest in the machine's. */

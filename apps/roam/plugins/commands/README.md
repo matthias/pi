@@ -28,8 +28,8 @@ with their editor, and the Pi's and the device policy's `keybindings.json`, whic
   The Session search plugin adds **Search messages for “…”** after the matches and searches only when picked.
   A command ending in "…" opens a page of its own (Switch session…, Set default model…). Its
   title becomes a chip in the field, and Backspace in the empty field goes back (a menu a button opened on a page
-  closes). A click on that title goes back too, or shows the page a button opened from its start. Escape or Back closes
-  the menu.
+  closes). A click on that title goes back too, or shows the page a button opened from its start. A chip with × narrows the
+  page (a machine, a folder); a click takes it away. Escape or Back closes the menu.
 - **Keyboard shortcuts** (your settings, "Your preferences"): every command by plugin, with its keys as key caps and
   where each comes from (From device policy, From this Pi, Yours), "Also on: …" when a key runs other commands too.
   For a command with more than three keys, **Show all** reveals the rest and **Show fewer keys** folds them again.

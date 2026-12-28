@@ -15,6 +15,7 @@ export { CodingApp, ProjectView } from "./plugin.ts";
 /** A project's make input (see `Project`). */
 export const ProjectInput = obj({
 	folder: TypedPath,
+	makeFolder: opt(bool()),
 	machine: opt(str<MachineId>({ min: 1, max: 200 })),
 	model: opt(ModelChoiceOrNull),
 	private: opt(bool()),
@@ -25,7 +26,8 @@ export type ProjectInput = Static<typeof ProjectInput>;
 
 /**
  * A project: its start folder (a full path as typed, placed on its machine as a session's location is), the machine it
- * is on (this device's when left out) and the model its sessions start with (the nearest defaults' when left out),
+ * is on (this device's when left out), whether that folder is made first where it is missing (`makeFolder`; refused
+ * there when left out) and the model its sessions start with (the nearest defaults' when left out),
  * which its `making` turns into its fixed Defaults, and whether it is Private (people from above never see it: one
  * commit); sessions and documents are made there as their kinds' `make` says (an Editor's, by default).
  */

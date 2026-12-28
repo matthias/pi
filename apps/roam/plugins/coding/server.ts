@@ -1,11 +1,13 @@
 // The coding plugin on the server (target §8, §20): the project kind, the app's pins (`pins.ts`: the mark and the
-// Selection the rail's Pinned section lists) and Pi opening with the coding app (`starter.ts`).
+// Selection the rail's Pinned section lists), the newest projects (`newest-project.ts`) and Pi opening with the coding
+// app (`starter.ts`).
 
 import { defineFacet } from "@earendil-works/pi-roam/v1";
 import { switchesValue } from "@earendil-works/pi-roam/v1/harness";
 import { serveMarks, serveSelections } from "@earendil-works/pi-roam/v1/server";
 import { serveToolSwitches } from "@earendil-works/pi-roam/v1/server/harness";
 import { PROJECT_SWITCHES, ProjectToolsKind } from "./contract.ts";
+import { NewestProjects } from "./newest-project.ts";
 import { Pinned, PinnedSessions } from "./pins.ts";
 import { codingPlugin } from "./plugin.ts";
 import { serveProject } from "./project.ts";
@@ -22,6 +24,6 @@ export default defineFacet((host) => {
 	serveToolSwitches(host, ProjectToolsKind, PROJECT_SWITCHES, ProjectToolSwitches);
 	serveProject(host);
 	serveMarks(host, [Pinned]);
-	serveSelections(host, [PinnedSessions]);
+	serveSelections(host, [PinnedSessions, NewestProjects]);
 	serveStarter(host);
 });

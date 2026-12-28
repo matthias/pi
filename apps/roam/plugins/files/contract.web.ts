@@ -170,7 +170,8 @@ export function fileViewer(self: FacetSelf, viewer: FileViewer): void {
  * (resolved first; else the machine's home), what a pick hands back (a full path, resolved) and how it closes. It
  * draws its own sheet (`frame` `"sheet"`, the default): the caller renders it while its `useSheet` has the picker
  * open, and closes that sheet in `onClose` and after `onPick`. With `frame` `"inline"` it draws only its body, inside
- * the caller's own popover or sheet, and `onClose` is never called.
+ * the caller's own popover or sheet, and `onClose` is never called. A folder picker with `onShown` leaves its "Use" row
+ * to the caller's own button: it says the folder listed (resolved), none while none is.
  */
 export type PickerProps = {
 	readonly workspace: WorkspaceId;
@@ -179,6 +180,7 @@ export type PickerProps = {
 	readonly onPick: (path: string) => void;
 	readonly onClose: () => void;
 	readonly frame?: "sheet" | "inline";
+	readonly onShown?: (folder: string | undefined) => void;
 };
 
 /** The folder picker (`picker.tsx`): a machine's folders, one at a time; "Use ~/code" picks the one shown. */

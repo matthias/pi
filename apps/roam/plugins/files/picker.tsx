@@ -67,6 +67,7 @@ function PickerBody({
 	start,
 	onPick,
 	onClose,
+	onShown,
 	frame = "sheet",
 	pick,
 }: PickerProps & { readonly pick: Pick }) {
@@ -117,6 +118,7 @@ function PickerBody({
 				machine={machine}
 				onGo={go}
 				onPick={onPick}
+				onShown={onShown}
 				pick={pick}
 				workspace={workspace}
 			/>
@@ -243,6 +245,7 @@ function FolderView({
 	pick,
 	onGo,
 	onPick,
+	onShown,
 }: {
 	readonly workspace: WorkspaceId;
 	readonly machine: MachineId;
@@ -252,11 +255,17 @@ function FolderView({
 	readonly pick: Pick;
 	readonly onGo: (folder: string) => void;
 	readonly onPick: (path: string) => void;
+	readonly onShown: PickerProps["onShown"];
 }) {
 	// A link's lookup, the person's latest pick winning: a pick while one is out goes at once (`overlap`).
 	const { overlap } = useAction(files);
 	const paths = useMemo(() => [folder], [folder]);
 	const [shown] = useListings(workspace, machine, paths, pick === "folder");
+	const listed = shown?.view.kind === "listed" ? folder : undefined;
+	useEffect(() => {
+		onShown?.(listed);
+		return () => onShown?.(undefined);
+	}, [onShown, listed]);
 	// The latest link's lookup and its failure.
 	const latest = useRef<AbortController>(undefined);
 	const [lookupFailed, setLookupFailed] = useState<string>();
@@ -282,13 +291,21 @@ function FolderView({
 		[files, pick, onPick, onGo, overlap],
 	);
 	return (
-		<PickerStack at={shown?.view.kind === "listed" ? folder : ""} pick={pick}>
+		<PickerStack at={listed ?? ""} pick={pick}>
 			<div className={styles.head}>
 				<Crumbs folder={folder} home={home} onGo={onGo} />
 				<HiddenMenu name={folder} />
 			</div>
 			{lookupFailed === undefined ? null : <Failed onRetry={undefined} text={lookupFailed} />}
-			{shown === undefined ? null : <Listing home={home} onOpen={open} onUse={onPick} pick={pick} shown={shown} />}
+			{shown === undefined ? null : (
+				<Listing
+					home={home}
+					onOpen={open}
+					onUse={onShown === undefined ? onPick : undefined}
+					pick={pick}
+					shown={shown}
+				/>
+			)}
 		</PickerStack>
 	);
 }
@@ -305,7 +322,8 @@ function Listing({
 	readonly home: string | undefined;
 	readonly pick: Pick;
 	readonly onOpen: (row: FileEntry) => void;
-	readonly onUse: (folder: string) => void;
+	/** Picks the folder; none where the caller has a button for it. */
+	readonly onUse: ((folder: string) => void) | undefined;
 }) {
 	const { t } = useMessages(messages);
 	const [filter, setFilter] = useState("");
@@ -345,7 +363,7 @@ function Listing({
 			/>
 			<div data-files-rows="">
 				<RowList>
-					{pick === "folder" ? (
+					{pick === "folder" && onUse !== undefined ? (
 						<ChoiceRow
 							data={{ "data-files-use": "" }}
 							Icon={CheckIcon}

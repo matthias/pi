@@ -333,6 +333,19 @@ export async function placedLocation(
 }
 
 /**
+ * `location` as `placedLocation` places it, its folder made first with every missing folder on its way (one there taken
+ * as it is); refused in words where the machine can't make it. The caller checks who may use the machine
+ * (`checkMachine`) before.
+ */
+export async function madeLocation(
+	workspace: WorkspaceId,
+	{ machine, folder }: { readonly machine: MachineId; readonly folder: string },
+	ctx: Ctx<PiRoamPrincipal>,
+): Promise<{ machine: MachineId; folder: FolderPath }> {
+	return { machine, folder: await (await ctx.get(MachineKeeper, {})).make({ workspace, machine, path: folder }, ctx) };
+}
+
+/**
  * What every machine kind's `deleted` calls (an author rule: nothing checks a kind that forgets it): closes the
  * machine's kept connection and forgets its status. Nothing happens for a machine with none.
  */

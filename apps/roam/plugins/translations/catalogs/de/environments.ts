@@ -19,6 +19,7 @@ export const catalog = {
 		folderMissing: (path: string) => `Auf diesem Rechner gibt es keinen Ordner ${path}.`,
 		notAFolder: (path: string) => `${path} ist eine Datei, kein Ordner.`,
 		folderUnreadable: (path: string, why: string) => `Der Ordner ${path} kann nicht gelesen werden: ${why}`,
+		folderUnmade: (path: string, why: string) => `Der Ordner ${path} kann nicht angelegt werden: ${why}`,
 		scratchUnmade: (path: string, why: string) => `Der Scratch-Ordner ${path} kann nicht angelegt werden: ${why}`,
 	} satisfies Partial<MessagesOf<typeof messages>>,
 } satisfies Translation;
