@@ -30,7 +30,9 @@
 	font: var(--semantic-typography-ui-secondary);
 }
 
+/* One boxed list: its rows, without separators, are rounded as its frame. */
 .accessStep > ul {
+	--row-radius: var(--semantic-dimension-radius-small);
 	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
 	border-radius: var(--semantic-dimension-radius-small);
 }

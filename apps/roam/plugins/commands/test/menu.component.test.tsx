@@ -6,7 +6,8 @@
 // }` answer keeps the menu open on that page, titled in the field by the row picked, a page's choice going deeper,
 // Backspace in the empty field back up and from the bottom to the root page, a chip's press back to below it; a control
 // opens the menu on a titled page (`useOpenCommandMenu`), whose own chip Backspace takes away first and whose continues
-// set the query and keep the menu open, Backspace on its page's chip closing the menu (nothing below it); a page's own chips go in the order their callers are drawn, a press on one
+// set the query and keep the menu open, Backspace on its page's chip closing the menu (nothing below it), a press on
+// that chip showing the page from its start; a page's own chips go in the order their callers are drawn, a press on one
 // taking it and those after it away, the last first; a handler's page from a key opens the menu on it, untitled; mod+K
 // pressed again, Escape and Back close it whole; a view that draws its handlers after the menu opened fills its rows
 // in; a typed query ranks the commands by their best score of title and search terms, a title's match before a term's,
@@ -640,6 +641,28 @@ describe("the command menu", () => {
 		await at.user.click(await row("Both"));
 		await waitFor(menuGone);
 		assert.deepEqual(ran, ["both"], "a choice with both: a pick runs onPick");
+	});
+
+	it("shows the page it opened on from its start at a press on that page's chip, never closing the menu", async () => {
+		const at = await opened();
+		await at.user.click(await present("[data-opener]"));
+		await at.user.click(await row("Go on"));
+		await waitFor(() => assert.equal((field() as HTMLInputElement).value, "deep/"));
+		await at.user.clear(field());
+		await at.user.keyboard("{Backspace}");
+		await row("Unscoped");
+		await at.user.type(field(), "zz");
+		await at.user.click(chipNamed("Pick a thing"));
+		await row("Go on");
+		assert.deepEqual(chips(), ["page:Pick a thing", "own:Scope"], "its own chip again");
+		assert.equal((field() as HTMLInputElement).value, "", "its own query again");
+		await fieldFocused();
+		await at.user.click(chipNamed("Pick a thing"));
+		await row("Go on");
+		await fieldFocused();
+		await at.user.keyboard("{Escape}");
+		await waitFor(menuGone);
+		assert.deepEqual(ran, []);
 	});
 
 	it("orders a page's own chips as their callers are drawn; a press takes those after it away first", async () => {

@@ -58,7 +58,8 @@
 		var(--semantic-dimension-space-padding-large)
 	);
 	border: 0;
-	border-radius: var(--semantic-dimension-radius-small);
+	/* Its fill meets the full-width separators; a list without them rounds its rows (`--row-radius`). */
+	border-radius: var(--row-radius, 0);
 	background: none;
 	color: var(--semantic-color-text-primary);
 	font: var(--semantic-typography-ui-primary);
@@ -86,9 +87,8 @@ a.row {
 	-webkit-tap-highlight-color: transparent;
 }
 
-/* The current choice fills the row up to its full-width dividers. */
+/* The current choice keeps the row filled. */
 .row[data-current] {
-	border-radius: 0;
 	background: var(--semantic-color-background-fill-ghost-neutral-active);
 	font-weight: var(--semantic-font-weight-ui-selected);
 }

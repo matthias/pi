@@ -647,8 +647,9 @@ the place's own location (`preset`: the start screen's project folder; for a ses
 folder, `location-preset.ts`) comes first in a group of its own, the way back to it; a project's folder, where backups go and
 a session's move pick folders only. A move's dialog offers no folder where the destination's default is a scratch
 folder (`follow-folder.ts`). A press opens the command menu (the commands plugin's `useOpenCommandMenu`) on
-the location page, the one Change location… and Change default location… answer: the machine a chip in the menu's
-field (`useCommandMenuChip`; Backspace in the empty field takes it away and the page lists the machines), its home,
+the location page, the one Change location… and Change default location… answer: where the person may use
+several machines, the machine a chip in the menu's field (`useCommandMenuChip`; Backspace in the empty field takes it
+away and the page lists the machines; a single machine is only named in the folders' heading), its home,
 Recent, Browse… and the other machines below an empty query; words search the machine's folders below the base
 folder (`Files.search` with `only: "folders"`), a path typed (`~/code/`, a full one, a relative one read in the base)
 lists that folder's subfolders (`Files.complete`) under "Use <path>" (a path the machine says isn't there,
@@ -658,7 +659,7 @@ into it, as Browse… does for the current folder. While the next search or list
 answer stays visible but disabled, including its Use or Create. Only the new answer can be picked or continued.
 The base is the folder the location works in on the
 machine shown (a worktree, a folder picked at Global), or the preset's folder where it lies below that or is a scratch
-folder (below the machine's scratch root, `Files`' `home` read's `scratch`); a second chip after the machine's
+folder (below the machine's scratch root, `Files`' `home` read's `scratch`); a chip after the machine's
 (Backspace takes it away first), the folders below it said by their path there (`apps/roam`); none at the home, or once
 taken away: the home. A search of a whole home is cut by its bounds and misses a repository's subfolders. A path typed or found is placed by the machine at the pick (`Files.folder`). It reads the
 machines through `useMachines` (`Machines`, the rows' `status`: an offline one shown, not picked), the home through a

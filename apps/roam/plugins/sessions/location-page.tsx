@@ -1,8 +1,9 @@
 // The location page (target §21, "Commands and keys"; `LocationPicker`, `/v1/web/sessions`): where a session works,
 // chosen in the command menu. The location pill opens the menu on it, Change location… and Change default location…
-// answer it. One field: the machine is a chip in it (the location's own when it is usable and online, else This
-// device, else the first online), Backspace in the empty field takes it away and the page lists the machines to pick
-// another (one offline shown, not picked). With a machine:
+// answer it. One field: the page shows a machine's folders (the location's own when it is usable and online, else This
+// device, else the first online). Where the person may use several, the machine is a chip in the field: Backspace in
+// the empty field takes it away and the page lists the machines to pick another (one offline shown, not picked). A
+// single machine is no chip: there is no other to pick, and the folders' heading names it. With a machine:
 // - nothing typed: for a holder of a location choice (`takes: "choice"`) a new scratch folder there first; the location's
 //   own folder there (marked current; the home row when it is the home), its home, the person's recent folders there,
 //   Browse… (the current folder's subfolders, as a path typed), then the other machines;
@@ -173,7 +174,16 @@ export function LocationPage({ holder }: { readonly holder: Holder }) {
 				? pickable(shown.machine)
 				: (pickable(on) ?? pickable(device) ?? rows.find((row) => row.status !== "unavailable"));
 	useCommandMenuChip(
-		machine === undefined ? undefined : { label: machine.name, onRemove: () => setShown({ kind: "choosing" }) },
+		machine === undefined || rows.length === 1
+			? undefined
+			: {
+					label: machine.name,
+					onRemove: () => {
+						setShown({ kind: "choosing" });
+						// A path typed was that machine's: the machines show whatever it said.
+						input.setQuery("");
+					},
+				},
 	);
 	if (machines === undefined) return null;
 	const choose = (row: MachineRow) => () => {

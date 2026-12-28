@@ -152,7 +152,7 @@
 .row::after {
 	position: absolute;
 	inset: 0;
-	border-radius: var(--semantic-dimension-radius-small);
+	border-radius: var(--row-radius, 0);
 	content: "";
 }
 
