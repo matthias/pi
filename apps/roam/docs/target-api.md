@@ -10307,7 +10307,8 @@ the stack (the title of the row picked to open it, without its "…"), then the 
 are drawn (`useCommandMenuChip`: the place whose session defaults Set default model… and Change default location…
 change, then the machine a location page searches); Backspace in the empty field takes the last chip away (the page's
 last own, else the page: up one, the root page under the bottom one), a press on a chip takes it and those after it
-away. Escape, like Back, closes the menu whole. A command that failed, from a pick or a key (`CommandMenu.failed`: its
+away, but on the chip of the page the menu opened on shows that page from its start (its own query and chips again): a
+press on a chip never closes the menu. Escape, like Back, closes the menu whole. A command that failed, from a pick or a key (`CommandMenu.failed`: its
 promise rejected, or answered a page action's failed `Result`), shows as Elanor's negative `Notice` at the bottom of the
 window, above the page: its title and why ("Refresh the index didn't work: The index is busy."), closed by its × or on
 its own after 8 s, three at most. A page draws its choices with the plugin's `CommandGroup` and `CommandItem` (`onPick`

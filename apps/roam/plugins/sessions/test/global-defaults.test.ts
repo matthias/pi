@@ -33,9 +33,9 @@ it("Global's Change default location… writes the folder its page offered", { s
 		await browser.call("Input.dispatchKeyEvent", { type: "keyUp", ...key });
 		await browser.type("[data-command-menu] input", "Change default location");
 		await browser.click('[data-command-row="Change default location…"]');
-		// The location page starts on This device, already picked in the field.
+		// The location page starts on This device's folders, the only machine.
 		await browser.wait(
-			`Array.from(document.querySelectorAll("[data-command-chip]")).some(chip => chip.textContent === "This device")`,
+			`document.querySelector("[data-command-group]")?.textContent.includes("This device") === true`,
 		);
 		await browser.type("[data-command-menu] input", "~/code");
 		await browser.click('[data-command-row="Use ~/code"]');

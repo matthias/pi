@@ -12,7 +12,9 @@
 // its subfolders) and adds chips of its own with `useCommandMenuChip`. The field starts with a chip per page of the
 // stack (its title, the row picked to open it), then the top page's own chips; Backspace in the empty field takes the
 // last chip away (the page's last own, else the page: up one, closing a menu opened on that page), a chip's press
-// takes it and those after it away, and Tab on a row that goes on (`onContinue`) runs that. Escape and Back close the menu whole (one sheet).
+// takes it and those after it away (the chip of the page the menu opened on: shows that page from its start, as a press
+// on a chip never closes the menu), and Tab on a row that goes on (`onContinue`) runs that. Escape and Back close the
+// menu whole (one sheet).
 // Each command's ⋯ offers "Change keys…" to open Keyboard shortcuts on that command (`openKeysFor`).
 
 import { Autocomplete } from "@base-ui/react/autocomplete";
@@ -112,16 +114,24 @@ export function CommandMenuView(props: CommandMenuViewProps) {
 	// One map of continues for the menu's life: rows add theirs as they are drawn.
 	const [continues] = useState(() => new Map<Element, () => void>());
 	const menu = useMemo<MenuPick>(() => ({ pick: props.pick, continues }), [props.pick, continues]);
+	const { back } = props;
+	// Counts the presses on a page's chip, so the page the menu opened on starts again with nothing below it.
+	const [starts, setStarts] = useState(0);
+	const onPageChip = (depth: number) => {
+		setStarts((now) => now + 1);
+		back(Math.max(depth, 1));
+	};
 	return (
 		<MenuContext value={menu}>
-			{/* Keyed by its depth and kind: each page starts with its own query and chips. */}
+			{/* Keyed by its depth, kind and start: each page starts with its own query and chips. */}
 			<Popup
-				back={props.back}
+				back={back}
 				focused={props.focused}
-				key={`${props.stack.length}:${top.kind}`}
+				key={`${props.stack.length}:${top.kind}:${starts}`}
 				label={t("search")}
 				narrow={narrow}
 				close={props.close}
+				onPageChip={onPageChip}
 				placeholder={placeholder}
 				scope={own}
 				stack={props.stack}
@@ -139,6 +149,8 @@ function Popup(props: {
 	readonly top: MenuEntry;
 	readonly stack: readonly MenuEntry[];
 	readonly back: (depth: number) => void;
+	/** A press on the chip of the page at `depth` in the stack (see `FieldChips`). */
+	readonly onPageChip: (depth: number) => void;
 	readonly focused: Element | null;
 	readonly scope: ReturnType<typeof useOverlayCommandScope>;
 	readonly label: string;
@@ -222,7 +234,7 @@ function Popup(props: {
 		<CommandScopeProvider scope={scope}>
 			<PopupElement value={element}>
 				<SearchDialog.Form className={styles.form} onSubmit={(event) => event.preventDefault()}>
-					<FieldChips back={back} chips={chips} stack={stack} />
+					<FieldChips chips={chips} onPageChip={props.onPageChip} stack={stack} />
 					<SearchDialog.Input onKeyDown={onKeyDown} placeholder={props.placeholder} ref={field} />
 					<SearchDialog.Close aria-label={props.closeLabel} data-command-close="" />
 				</SearchDialog.Form>
@@ -295,16 +307,16 @@ const NO_CHIPS: readonly PageChip[] = [];
 
 /**
  * The field's chips: one per titled page of the stack, then the top page's own; a press on a page's takes it and the
- * pages above it away (up to the page below it), on one of the page's own runs its removal and those of the own chips
- * after it, the last first.
+ * pages above it away (up to the page below it; with none below, the page itself from its start), on one of the page's
+ * own runs its removal and those of the own chips after it, the last first.
  */
 function FieldChips(props: {
 	readonly stack: readonly MenuEntry[];
 	readonly chips: readonly PageChip[];
-	readonly back: (depth: number) => void;
+	readonly onPageChip: (depth: number) => void;
 }) {
 	const { t } = useMessages(messages);
-	const { stack, chips, back } = props;
+	const { stack, chips, onPageChip } = props;
 	const removeFrom = (index: number) => () => {
 		for (const each of chips.slice(index).reverse()) each.remove();
 	};
@@ -318,8 +330,8 @@ function FieldChips(props: {
 						key={depth}
 						kind="page"
 						label={chipLabel(entry.title)}
-						onPress={() => back(depth)}
-						removeLabel={t("removeChip", chipLabel(entry.title))}
+						onPress={() => onPageChip(depth)}
+						removeLabel={depth === 0 ? undefined : t("removeChip", chipLabel(entry.title))}
 					/>
 				) : null,
 			)}
@@ -343,12 +355,13 @@ function chipLabel(title: string): string {
 
 /**
  * One chip of the field, a page's or the top page's own, Elanor's outline chip: its label and a `›` after it; a press
- * takes it away, so does Backspace in the empty field after it.
+ * takes it away, so does Backspace in the empty field after it. Without `removeLabel` (the page the menu opened on,
+ * which a press starts again) it is named by its label.
  */
 function FieldChip(props: {
 	readonly kind: "page" | "own";
 	readonly label: string;
-	readonly removeLabel: string;
+	readonly removeLabel: string | undefined;
 	readonly onPress: () => void;
 }) {
 	return (
